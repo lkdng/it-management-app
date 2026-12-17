@@ -108,80 +108,191 @@
       gap: 10px;
     }
 
+    .bulk-label-item.unselected-for-print {
+      opacity: 0.42;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      border-style: dotted !important;
+    }
+    .bulk-qr-box img,
+    .bulk-qr-box canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block !important;
+    }
+    .bulk-grid-cols-3 .bulk-qr-box {
+      width: 58px !important;
+      height: 58px !important;
+      min-width: 58px !important;
+      min-height: 58px !important;
+    }
+
     /* Print styling cho Tem nhãn Asset Tag & In Hàng Loạt */
     @media print {
-      body * { visibility: hidden !important; }
-      
-      /* In Tem Đơn Lẻ */
-      body:not([data-print-mode="bulk"]) #printable-label,
-      body:not([data-print-mode="bulk"]) #printable-label * {
-        visibility: visible !important;
-      }
-      body:not([data-print-mode="bulk"]) #printable-label {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 320px !important;
-        margin: 0 !important;
-        padding: 8px !important;
-        box-shadow: none !important;
-        border: 2px solid #000 !important;
-        background: #fff !important;
+      @page {
+        size: auto;
+        margin: 8mm;
       }
 
-      /* In Hàng Loạt Tem Danh Sách */
-      body[data-print-mode="bulk"] #bulk-printable-area,
-      body[data-print-mode="bulk"] #bulk-printable-area * {
-        visibility: visible !important;
-      }
-      body[data-print-mode="bulk"] #bulk-printable-area {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
         display: block !important;
       }
 
-      body[data-print-mode="bulk"] .bulk-grid-cols-1 {
-        display: grid !important;
-        grid-template-columns: 1fr !important;
-        gap: 12px !important;
-        max-width: 85mm !important;
-        margin: 0 auto !important;
-      }
-      body[data-print-mode="bulk"] .bulk-grid-cols-2 {
-        display: grid !important;
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 8px !important;
-        width: 100% !important;
-      }
-      body[data-print-mode="bulk"] .bulk-grid-cols-3 {
-        display: grid !important;
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 6px !important;
-        width: 100% !important;
-      }
-
-      .bulk-label-item {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-        border: 1.5px solid #000 !important;
-        background: #fff !important;
-        color: #000 !important;
-      }
-
-      .bulk-label-item.unselected-for-print {
+      body > * {
         display: none !important;
       }
 
-      .no-print { display: none !important; }
+      body .no-print {
+        display: none !important;
+      }
 
-      @page {
-        margin: 8mm;
-        size: auto;
+      /* In Tem Đơn Lẻ */
+      body:not([data-print-mode="bulk"]) > #printLabelModal {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        backdrop-filter: none !important;
+      }
+      body:not([data-print-mode="bulk"]) #printLabelModal > div,
+      body:not([data-print-mode="bulk"]) #printLabelModal > div > div {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        backdrop-filter: none !important;
+      }
+      body:not([data-print-mode="bulk"]) #printable-label {
+        position: static !important;
+        width: 85mm !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 8px 10px !important;
+        border: 1.5px solid #000 !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+        background: #fff !important;
+        color: #000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+      }
+
+      /* In Hàng Loạt Tem Danh Sách */
+      body[data-print-mode="bulk"] > #bulkPrintModal {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+      }
+      body[data-print-mode="bulk"] .bulk-modal-shell,
+      body[data-print-mode="bulk"] .bulk-modal-scroll,
+      body[data-print-mode="bulk"] #bulk-printable-area {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+      }
+
+      body[data-print-mode="bulk"] #bulkLabelsGrid.bulk-grid-cols-1 {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      body[data-print-mode="bulk"] #bulkLabelsGrid.bulk-grid-cols-2,
+      body[data-print-mode="bulk"] #bulkLabelsGrid.bulk-grid-cols-3 {
+        display: block !important;
+        font-size: 0 !important;
+        line-height: 0 !important;
+        width: 100% !important;
+      }
+
+      body[data-print-mode="bulk"] #bulkLabelsGrid .bulk-label-item {
+        display: inline-block !important;
+        vertical-align: top !important;
+        box-sizing: border-box !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        overflow: hidden !important;
+        border: 1.5px solid #000 !important;
+        border-radius: 6px !important;
+        background: #fff !important;
+        color: #000 !important;
+        opacity: 1 !important;
+      }
+      body[data-print-mode="bulk"] #bulkLabelsGrid.bulk-grid-cols-1 .bulk-label-item {
+        display: block !important;
+        width: 100% !important;
+        max-width: 85mm !important;
+        margin: 0 auto 3mm auto !important;
+        padding: 8px 10px !important;
+        font-size: 12px !important;
+        line-height: 1.3 !important;
+      }
+      body[data-print-mode="bulk"] #bulkLabelsGrid.bulk-grid-cols-2 .bulk-label-item {
+        width: calc(49.6% - 3mm) !important;
+        margin: 0 1.5mm 3mm 1.5mm !important;
+        padding: 7px 9px !important;
+        font-size: 12px !important;
+        line-height: 1.3 !important;
+      }
+      body[data-print-mode="bulk"] #bulkLabelsGrid.bulk-grid-cols-3 .bulk-label-item {
+        width: calc(33% - 2.4mm) !important;
+        margin: 0 1.2mm 2.5mm 1.2mm !important;
+        padding: 6px 7px !important;
+        font-size: 11px !important;
+        line-height: 1.25 !important;
+      }
+
+      body[data-print-mode="bulk"] #bulkLabelsGrid .bulk-label-item.unselected-for-print {
+        display: none !important;
       }
     }
   </style>
@@ -458,7 +569,6 @@
               <option value="Access Point">Access Point</option>
               <option value="Màn hình">Màn hình</option>
               <option value="Camera">Camera</option>
-			  <option value="Điện thoại">Điện thoại</option>	
             </select>
 
             <!-- Area Filter -->
@@ -472,7 +582,6 @@
               <option value="Phòng Server">Phòng Server</option>
               <option value="Kho IT">Kho IT</option>
 	      <option value="Phân xưởng dệt">Phân xưởng dệt</option>
-				<option value="Canteen">Canteen</option>
             </select>
 
             <!-- Status Filter -->
@@ -853,7 +962,8 @@
           <!-- Người hoặc bộ phận sử dụng -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Người / Bộ Phận Sử Dụng <span class="text-red-500">*</span></label>
-            <input type="text" id="formAssignedTo" required placeholder="VD: Nguyễn Văn A (QC Lead)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <input type="text" id="formAssignedTo" required list="assignedOptions" placeholder="VD: Nguyễn Văn A (QC Lead)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <datalist id="assignedOptions"></datalist>
           </div>
 
           <!-- Trạng thái -->
@@ -949,11 +1059,11 @@
         <div id="histTransferFields" class="space-y-3 pt-2 border-t border-slate-100">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Bàn Giao / Chuyển Giao Cho (Người/Bộ phận):</label>
-            <input type="text" id="histNewAssignedTo" placeholder="Để trống nếu không thay đổi" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500">
+            <input type="text" id="histNewAssignedTo" list="assignedOptions" placeholder="Để trống nếu không thay đổi" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Điều Chuyển Đến Khu Vực / Xưởng:</label>
-            <input type="text" id="histNewFactoryArea" placeholder="Để trống nếu không thay đổi" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500">
+            <input type="text" id="histNewFactoryArea" list="areaOptions" placeholder="Để trống nếu không thay đổi" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500">
           </div>
         </div>
 
@@ -1001,27 +1111,18 @@
         </p>
 
         <!-- PRINTABLE LABEL BOX (Chuẩn tem in nhãn dán) -->
-        <div id="printable-label" class="border-2 border-dashed border-slate-800 bg-white p-4 rounded-xl shadow-sm text-slate-900 max-w-[340px] mx-auto">
-          <!-- Company Header -->
-          <div class="border-b border-slate-300 pb-2 mb-2 flex items-center justify-between">
-            <span class="font-bold text-[11px] uppercase tracking-wider text-slate-700">TÀI SẢN CNTT NHÀ MÁY</span>
-            <span class="text-[10px] font-semibold text-slate-500">IT DEPT</span>
-          </div>
-
+        <div id="printable-label" class="border-2 border-dashed border-slate-800 bg-white p-3.5 rounded-xl shadow-sm text-slate-900 max-w-[340px] mx-auto">
           <!-- Body: QR Code & Text Info -->
           <div class="flex items-center gap-3">
-            <div id="qrcodeContainer" class="p-1 bg-white border border-slate-300 rounded flex-shrink-0"></div>
-            <div class="text-left space-y-1 min-w-0">
-              <h2 id="printLabelId" class="font-black text-lg text-slate-900 font-mono tracking-tight leading-none">AST-0001</h2>
+            <div id="qrcodeContainer" class="bulk-qr-box w-[78px] h-[78px] p-1 bg-white border border-slate-300 rounded flex-shrink-0 flex items-center justify-center"></div>
+            <div class="text-left space-y-0.5 min-w-0 flex-1">
+              <h2 id="printLabelId" class="font-black text-base sm:text-lg text-slate-900 font-mono tracking-tight leading-tight">AST-0001</h2>
               <p id="printLabelName" class="text-xs font-bold text-slate-800 truncate">Dell Latitude 5420</p>
-              <p id="printLabelCategory" class="text-[11px] text-slate-600">Loại: Laptop</p>
+              <p id="printLabelCategory" class="text-[11px] text-slate-600 truncate">Loại: Laptop</p>
               <p id="printLabelSn" class="text-[10px] text-slate-500 font-mono truncate">S/N: 8J2K1L3</p>
+              <p id="printLabelAssigned" class="text-[10px] font-semibold text-slate-700 truncate"><i class="fa-solid fa-user text-[9px] text-slate-500 mr-1"></i>Chưa gán</p>
+              <p id="printLabelArea" class="text-[10px] text-slate-500 truncate"><i class="fa-solid fa-location-dot text-[9px] text-slate-400 mr-1"></i>Chưa gán</p>
             </div>
-          </div>
-
-          <!-- Footer warning -->
-          <div class="mt-2 pt-1.5 border-t border-slate-200 text-center text-[9px] text-slate-500 uppercase tracking-widest">
-            TÀI SẢN CÔNG TY - KHÔNG TỰ Ý GỠ NHÃN
           </div>
         </div>
 
@@ -1040,7 +1141,7 @@
 
   <!-- 4.1. MODAL IN HÀNG LOẠT TEM NHÃN QR CODE TẤT CẢ THIẾT BỊ -->
   <div id="bulkPrintModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] flex flex-col overflow-hidden border border-slate-200">
+    <div class="bulk-modal-shell bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] flex flex-col overflow-hidden border border-slate-200">
       
       <!-- Modal Header (no-print) -->
       <div class="bg-slate-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between no-print flex-shrink-0">
@@ -1106,7 +1207,7 @@
       </div>
 
       <!-- Scrollable Printable Area -->
-      <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100/60">
+      <div class="bulk-modal-scroll p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100/60">
         <!-- PRINTABLE CONTAINER: This is made visible in @media print -->
         <div id="bulk-printable-area" class="w-full bg-white p-2 sm:p-3 rounded-xl border border-slate-200 shadow-sm">
           <div id="bulkLabelsGrid" class="bulk-grid-cols-2">
@@ -1397,8 +1498,16 @@
       pageSize: 8,
       filteredDevices: [],
       chartAreaInstance: null,
-      chartCategoryInstance: null
+      chartCategoryInstance: null,
+      lists: null,          // Danh mục động từ tab DanhMuc (Chủng loại / Khu vực / Bộ phận)
+      dataVersion: null,    // Phiên bản dữ liệu phía Google Sheet
+      lastSignature: null,  // Dấu vân tay dữ liệu đã hiển thị (tránh vẽ lại khi không đổi)
+      lastSyncAt: 0,        // Mốc thời gian đồng bộ thành công gần nhất (ms)
+      isSyncing: false
     };
+
+    // Chu kỳ tự động đồng bộ từ Google Sheet (giây)
+    const AUTO_SYNC_INTERVAL_SEC = 15;
 
     let currentDetailDeviceId = null;
     let html5QrScannerInstance = null;
@@ -1420,6 +1529,9 @@
 
       // Kiểm tra trạng thái đăng nhập
       checkAuthState();
+
+      // Bật tự động đồng bộ dữ liệu từ Google Sheet
+      startAutoSync();
     });
 
     /**
@@ -1665,15 +1777,22 @@
      * 3. GỌI API GOOGLE APPS SCRIPT (CORS COMPLIANT FETCH CHO DESKTOP & MOBILE)
      * =========================================================================
      */
-    async function fetchData(isManualSync = false) {
+    async function fetchData(isManualSync = false, silent = false) {
       if (!appState.apiUrl) {
         updateConnectionBadge(false, 'Chưa kết nối API');
         loadMockData();
         return;
       }
 
+      if (appState.isSyncing) {
+        // Đang có lượt đồng bộ ngầm: xếp hàng để tải lại ngay sau đó (không bỏ sót thao tác Lưu/Xóa)
+        if (!silent) appState.pendingRefresh = true;
+        return;
+      }
+      appState.isSyncing = true;
+
       const syncBtn = document.getElementById('syncBtn');
-      if (syncBtn) syncBtn.classList.add('animate-spin');
+      if (syncBtn && !silent) syncBtn.classList.add('animate-spin');
 
       try {
         const url = new URL(appState.apiUrl);
@@ -1697,11 +1816,32 @@
         const resData = JSON.parse(rawText);
 
         if (resData && resData.status === 'success') {
-          appState.devices = resData.devices || [];
-          appState.history = resData.history || [];
+          const devices = resData.devices || [];
+          const history = resData.history || [];
+          const lists = resData.lists || null;
+          if (resData.dataVersion) appState.dataVersion = String(resData.dataVersion);
+
+          // So sánh dấu vân tay dữ liệu: chỉ vẽ lại giao diện khi Google Sheet thực sự thay đổi
+          const signature = JSON.stringify([devices, history, lists]);
+          const isFirstLoad = appState.lastSignature === null;
+          const hasChanged = signature !== appState.lastSignature;
+
           appState.isLive = true;
+          appState.lastSyncAt = Date.now();
           updateConnectionBadge(true);
-          renderAll();
+
+          if (hasChanged || !silent) {
+            appState.devices = devices;
+            appState.history = history;
+            appState.lists = lists;
+            appState.lastSignature = signature;
+            // Đồng bộ ngầm: giữ nguyên trang & bộ lọc người dùng đang xem
+            renderAll(silent);
+
+            if (silent && hasChanged && !isFirstLoad) {
+              showToast('Đã tự động cập nhật dữ liệu mới từ Google Sheets', 'info');
+            }
+          }
           if (isManualSync) showToast('Đồng bộ dữ liệu từ Google Sheets thành công!', 'success');
         } else {
           throw new Error(resData.message || 'Lỗi trả về từ Apps Script');
@@ -1714,8 +1854,178 @@
         }
         if (isManualSync) showToast('Không thể kết nối Google Sheets: ' + err.message, 'error');
       } finally {
+        appState.isSyncing = false;
         if (syncBtn) syncBtn.classList.remove('animate-spin');
+        if (appState.pendingRefresh) {
+          appState.pendingRefresh = false;
+          setTimeout(() => fetchData(false, false), 0);
+        }
       }
+    }
+
+    /**
+     * =========================================================================
+     * 3.1. TỰ ĐỘNG ĐỒNG BỘ TỪ GOOGLE SHEET (AUTO SYNC)
+     * - Mỗi 15 giây hỏi "phiên bản dữ liệu" (request rất nhẹ).
+     * - Nếu Google Sheet vừa được sửa -> tải lại toàn bộ dữ liệu và cập nhật giao diện.
+     * - Cứ mỗi 60 giây tải lại toàn bộ 1 lần để bắt cả các thay đổi như xóa dòng.
+     * - Tạm dừng khi ẩn tab / khóa màn hình điện thoại, chạy ngay khi mở lại.
+     * =========================================================================
+     */
+    let autoSyncTimer = null;
+    let autoSyncTick = 0;
+    let versionApiSupported = true;
+
+    function startAutoSync() {
+      if (autoSyncTimer) return;
+      autoSyncTimer = setInterval(autoSyncCheck, AUTO_SYNC_INTERVAL_SEC * 1000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - (appState.lastSyncAt || 0) >= 3000) {
+          autoSyncCheck(true);
+        }
+      });
+      window.addEventListener('focus', () => {
+        if (Date.now() - (appState.lastSyncAt || 0) >= 3000) {
+          autoSyncCheck(true);
+        }
+      });
+    }
+
+    async function autoSyncCheck(forceFull = false) {
+      if (!appState.apiUrl || !appState.currentUser || document.hidden || appState.isSyncing) return;
+      autoSyncTick++;
+
+      const fullEvery = versionApiSupported ? 4 : 2; // 60s (hoặc 30s nếu Apps Script chưa cập nhật bản mới)
+      if (forceFull || autoSyncTick % fullEvery === 0) {
+        return fetchData(false, true);
+      }
+      if (!versionApiSupported) return;
+
+      try {
+        const url = new URL(appState.apiUrl);
+        url.searchParams.set('action', 'getVersion');
+        url.searchParams.set('t', Date.now());
+        const response = await fetch(url.toString(), { method: 'GET', mode: 'cors', redirect: 'follow', credentials: 'omit' });
+        const res = JSON.parse(await response.text());
+
+        if (res && res.status === 'success' && res.dataVersion !== undefined) {
+          if (String(res.dataVersion) !== appState.dataVersion) {
+            await fetchData(false, true);
+          }
+        } else {
+          versionApiSupported = false; // Bản Apps Script cũ chưa có getVersion
+        }
+      } catch (e) {
+        // Lỗi mạng tạm thời: bỏ qua, chu kỳ sau sẽ thử lại
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3.2. DANH MỤC ĐỘNG: CHỦNG LOẠI / KHU VỰC / BỘ PHẬN
+     * Lấy từ tab "DanhMuc" trên Google Sheet + các giá trị đang dùng trong tab Devices.
+     * =========================================================================
+     */
+    function uniqueList(arr) {
+      const seen = {};
+      const out = [];
+      (arr || []).forEach(v => {
+        const s = String(v === undefined || v === null ? '' : v).trim();
+        if (!s) return;
+        const key = s.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push(s);
+      });
+      return out;
+    }
+
+    // Danh mục mặc định ban đầu (dùng khi chưa có tab DanhMuc / Apps Script bản cũ)
+    const FALLBACK_CATEGORIES = ['LAPTOP', 'DESKTOP', 'Máy in', 'Máy Photocopy', 'Switch', 'Access Point', 'Màn hình', 'Camera'];
+    const FALLBACK_AREAS = ['Phòng HCNS', 'Phòng tổng hợp', 'Kho nguyên liệu', 'Kho phụ liệu', 'Văn phòng xưởng', 'Phòng Server', 'Kho IT', 'Phân xưởng dệt'];
+    const FALLBACK_STATUSES = ['Đang sử dụng', 'Dự phòng trong kho', 'Đang sửa chữa', 'Hỏng/Chờ thanh lý'];
+
+    function getEffectiveLists() {
+      const devs = appState.devices || [];
+      const l = appState.lists;
+      const baseCats = (l && l.categories) ? l.categories : FALLBACK_CATEGORIES;
+      const baseAreas = (l && l.areas) ? l.areas : FALLBACK_AREAS;
+      const baseDepts = (l && l.departments) ? l.departments : [];
+      return {
+        categories: uniqueList(baseCats.concat(devs.map(d => d.category))),
+        areas: uniqueList(baseAreas.concat(devs.map(d => d.factory_area))),
+        departments: uniqueList(baseDepts.concat(devs.map(d => d.assigned_to))),
+        statuses: uniqueList(FALLBACK_STATUSES.concat(devs.map(d => d.status)))
+      };
+    }
+
+    /**
+     * Chọn giá trị cho <select> không phân biệt hoa/thường. Nếu chưa có thì thêm option mới.
+     */
+    function setSelectValueCI(select, value) {
+      if (!select) return;
+      const v = String(value || '').trim();
+      if (!v) { select.value = ''; return; }
+      const match = Array.from(select.options).find(o => o.value.trim().toLowerCase() === v.toLowerCase());
+      if (match) {
+        select.value = match.value;
+      } else {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+        select.value = v;
+      }
+    }
+
+    function fillSelectOptions(select, items, placeholder, extraOptions) {
+      if (!select) return;
+      const current = select.value;
+      select.innerHTML = '';
+      if (placeholder !== null && placeholder !== undefined) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = placeholder;
+        select.appendChild(opt);
+      }
+      const existingKeys = new Set();
+      items.forEach(item => {
+        const key = String(item || '').trim().toLowerCase();
+        if (key) existingKeys.add(key);
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        select.appendChild(opt);
+      });
+      (extraOptions || []).forEach(x => {
+        const key = String(x.value || '').trim().toLowerCase();
+        if (key && existingKeys.has(key)) return;
+        if (key) existingKeys.add(key);
+        const opt = document.createElement('option');
+        opt.value = x.value;
+        opt.textContent = x.label;
+        select.appendChild(opt);
+      });
+      // Giữ nguyên lựa chọn người dùng đang chọn
+      if (current) setSelectValueCI(select, current);
+    }
+
+    function fillDatalist(datalist, items) {
+      if (!datalist) return;
+      datalist.innerHTML = items.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+    }
+
+    function renderDynamicLists() {
+      const lists = getEffectiveLists();
+      fillSelectOptions(document.getElementById('filterCategory'), lists.categories, 'Tất cả loại máy');
+      fillSelectOptions(document.getElementById('filterArea'), lists.areas, 'Tất cả khu vực');
+      fillSelectOptions(document.getElementById('filterStatus'), lists.statuses, 'Tất cả trạng thái', [{ value: 'Sửa chữa / Cần xử lý', label: 'Sửa chữa / Cần xử lý' }]);
+      fillSelectOptions(document.getElementById('formCategory'), lists.categories, null, [{ value: 'Khác', label: 'Khác...' }]);
+      fillSelectOptions(document.getElementById('formStatus'), lists.statuses, null);
+      fillSelectOptions(document.getElementById('histNewStatus'), lists.statuses, '(Giữ nguyên trạng thái cũ)');
+      fillDatalist(document.getElementById('areaOptions'), lists.areas);
+      fillDatalist(document.getElementById('assignedOptions'), lists.departments);
     }
 
     /**
@@ -1750,6 +2060,7 @@
         const res = JSON.parse(rawText);
         if (res && res.status === 'success') {
           appState.isLive = true;
+          appState.lastSyncAt = Date.now();
           updateConnectionBadge(true);
         }
         return res;
@@ -1838,12 +2149,20 @@
      * 4. RENDER TOÀN BỘ GIAO DIỆN
      * =========================================================================
      */
-    function renderAll() {
+    function renderAll(preservePage = false) {
+      renderDynamicLists();
       renderDashboardStats();
       renderCharts();
       renderRecentActivities();
-      applyFilters();
+      applyFilters(preservePage);
       renderHistoryTable();
+
+      // Nếu đang mở chi tiết thiết bị thì cập nhật luôn nội dung mới
+      const detailModal = document.getElementById('deviceDetailModal');
+      if (preservePage && currentDetailDeviceId && detailModal && !detailModal.classList.contains('hidden')
+          && appState.devices.some(d => d.id === currentDetailDeviceId)) {
+        openDeviceDetailModal(currentDetailDeviceId);
+      }
     }
 
     /**
@@ -1897,7 +2216,8 @@
             datasets: [{
               data: areaData,
               backgroundColor: hasData ? [
-                '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#64748b'
+                '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4',
+                '#64748b', '#ef4444', '#14b8a6', '#f97316', '#6366f1', '#84cc16'
               ] : ['#e2e8f0'],
               borderWidth: 2,
               borderColor: '#ffffff'
@@ -2021,7 +2341,7 @@
      * 5. QUẢN LÝ BẢNG THIẾT BỊ (SEARCH, FILTER & PAGINATION)
      * =========================================================================
      */
-    function applyFilters() {
+    function applyFilters(preservePage = false) {
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const cat = document.getElementById('filterCategory').value;
       const area = document.getElementById('filterArea').value;
@@ -2047,7 +2367,7 @@
         return matchQ && matchCat && matchArea && matchStatus;
       });
 
-      appState.currentPage = 1;
+      if (!preservePage) appState.currentPage = 1;
       renderDevicesTable();
     }
 
@@ -2089,7 +2409,7 @@
       switchTab('devices');
 
       const areaSelect = document.getElementById('filterArea');
-      if (areaSelect) areaSelect.value = areaName;
+      if (areaSelect) setSelectValueCI(areaSelect, areaName);
 
       const statusSelect = document.getElementById('filterStatus');
       if (statusSelect) statusSelect.value = '';
@@ -2109,7 +2429,7 @@
       switchTab('devices');
 
       const catSelect = document.getElementById('filterCategory');
-      if (catSelect) catSelect.value = categoryName;
+      if (catSelect) setSelectValueCI(catSelect, categoryName);
 
       const statusSelect = document.getElementById('filterStatus');
       if (statusSelect) statusSelect.value = '';
@@ -2605,12 +2925,13 @@
         idInput.value = dev.id;
         idInput.readOnly = true; // Không sửa ID khóa chính
         document.getElementById('formDeviceName').value = dev.name || '';
-        document.getElementById('formCategory').value = dev.category || 'Laptop';
+        // Chọn chủng loại không phân biệt hoa/thường (VD: "LAPTOP" trên Sheet vẫn khớp)
+        setSelectValueCI(document.getElementById('formCategory'), dev.category || '');
         document.getElementById('formSerialNumber').value = dev.serial_number || '';
         document.getElementById('formIpMac').value = dev.ip_mac || '';
         document.getElementById('formFactoryArea').value = dev.factory_area || '';
         document.getElementById('formAssignedTo').value = dev.assigned_to || '';
-        document.getElementById('formStatus').value = dev.status || 'Đang sử dụng';
+        setSelectValueCI(document.getElementById('formStatus'), dev.status || 'Đang sử dụng');
         document.getElementById('formPurchaseDate').value = dev.purchase_date || '';
         document.getElementById('formNotes').value = dev.notes || '';
       }
@@ -2770,14 +3091,22 @@
       document.getElementById('printLabelName').innerText = dev.name;
       document.getElementById('printLabelCategory').innerText = 'Loại: ' + dev.category;
       document.getElementById('printLabelSn').innerText = 'S/N: ' + (dev.serial_number || 'N/A');
+      const assignedEl = document.getElementById('printLabelAssigned');
+      if (assignedEl) {
+        assignedEl.innerHTML = `<i class="fa-solid fa-user text-[9px] text-slate-500 mr-1"></i>${escapeHtml(dev.assigned_to || 'Chưa gán')}`;
+      }
+      const areaEl = document.getElementById('printLabelArea');
+      if (areaEl) {
+        areaEl.innerHTML = `<i class="fa-solid fa-location-dot text-[9px] text-slate-400 mr-1"></i>${escapeHtml(dev.factory_area || 'Chưa gán')}`;
+      }
 
       // Tạo mã QR bằng QRCode.js
       const container = document.getElementById('qrcodeContainer');
       container.innerHTML = '';
       new QRCode(container, {
         text: dev.id, // Nội dung quét: chính là mã Asset Tag
-        width: 85,
-        height: 85,
+        width: 72,
+        height: 72,
         colorDark: "#000000",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.M
@@ -2880,40 +3209,35 @@
         return;
       }
 
-      // Xây dựng khung HTML cho từng tem nhãn
+      // Xây dựng khung HTML cho từng tem nhãn (không tiêu đề đầu/cuối, có tên người sử dụng)
       let html = '';
       items.forEach((d, idx) => {
         html += `
-          <div class="bulk-label-item border-2 border-dashed border-slate-800 bg-white p-3 rounded-xl text-slate-900 flex flex-col justify-between relative shadow-sm" data-device-id="${escapeHtml(d.id || '')}">
-            <!-- Nút chọn in / bỏ qua (no-print) -->
-            <div class="no-print absolute top-2 right-2 z-10 flex items-center gap-1 bg-white/95 px-1.5 py-0.5 rounded shadow-xs border border-slate-200">
-              <input type="checkbox" id="bulk-check-${idx}" checked onchange="updateBulkSelectionCount()" class="w-3.5 h-3.5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer">
-              <label for="bulk-check-${idx}" class="text-[10px] text-slate-600 cursor-pointer select-none">In tem</label>
-            </div>
-
-            <!-- Header tem nhãn -->
-            <div class="border-b border-slate-300 pb-1.5 mb-2 flex items-center justify-between">
-              <span class="font-bold text-[10px] uppercase tracking-wider text-slate-800">TÀI SẢN CNTT NHÀ MÁY</span>
-              <span class="text-[9px] font-semibold text-slate-500">IT DEPT</span>
+          <div onclick="toggleBulkItemSelection(${idx}, event)" class="bulk-label-item border-2 border-dashed border-slate-800 bg-white p-2.5 rounded-xl text-slate-900 flex flex-col justify-between relative shadow-sm cursor-pointer transition" data-device-id="${escapeHtml(d.id || '')}">
+            <!-- Thanh chọn in / bỏ qua (no-print, tách riêng không đè chữ) -->
+            <div class="no-print bulk-select-bar flex items-center justify-between pb-1.5 mb-2 border-b border-slate-100">
+              <span class="text-[10px] font-mono font-bold text-slate-400">#${idx + 1}</span>
+              <label for="bulk-check-${idx}" class="bulk-select-control flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-50/70 hover:bg-indigo-100/80 border border-indigo-200/70 cursor-pointer select-none">
+                <input type="checkbox" id="bulk-check-${idx}" checked onchange="updateBulkSelectionCount()" class="w-4 h-4 accent-indigo-600 rounded border-slate-300 cursor-pointer">
+                <span class="bulk-status-text text-[11px] font-semibold text-indigo-700">In tem</span>
+              </label>
             </div>
 
             <!-- Body: QR Code & Thông tin thiết bị -->
             <div class="flex items-center gap-2.5">
-              <div id="bulk-qr-${idx}" class="p-1 bg-white border border-slate-300 rounded flex-shrink-0 flex items-center justify-center min-w-[72px] min-h-[72px]"></div>
+              <div id="bulk-qr-${idx}" class="bulk-qr-box w-[70px] h-[70px] min-w-[70px] min-h-[70px] p-1 bg-white border border-slate-300 rounded flex-shrink-0 flex items-center justify-center"></div>
               <div class="text-left space-y-0.5 min-w-0 flex-1">
-                <h4 class="font-black text-sm sm:text-base text-slate-900 font-mono tracking-tight leading-tight">${escapeHtml(d.id || '')}</h4>
+                <h4 class="font-black text-sm text-slate-900 font-mono tracking-tight leading-tight truncate" title="${escapeHtml(d.id || '')}">${escapeHtml(d.id || '')}</h4>
                 <p class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(d.name || '')}">${escapeHtml(d.name || 'Chưa đặt tên')}</p>
                 <p class="text-[10px] sm:text-[11px] text-slate-600 truncate">Loại: <span class="font-medium">${escapeHtml(d.category || 'N/A')}</span></p>
                 <p class="text-[9px] sm:text-[10px] text-slate-500 font-mono truncate">S/N: ${escapeHtml(d.serial_number || 'N/A')}</p>
+                <p class="text-[10px] font-semibold text-slate-700 truncate" title="${escapeHtml(d.assigned_to || 'Chưa gán')}">
+                  <i class="fa-solid fa-user text-[8px] text-slate-500 mr-1"></i>${escapeHtml(d.assigned_to || 'Chưa gán')}
+                </p>
                 <p class="text-[9px] sm:text-[10px] text-slate-500 truncate" title="${escapeHtml(d.factory_area || 'Chưa gán')}">
                   <i class="fa-solid fa-location-dot text-[8px] text-slate-400 mr-1"></i>${escapeHtml(d.factory_area || 'Chưa gán')}
                 </p>
               </div>
-            </div>
-
-            <!-- Footer cảnh báo tài sản -->
-            <div class="mt-2 pt-1 border-t border-slate-200 text-center text-[8px] text-slate-500 uppercase tracking-wider">
-              TÀI SẢN CÔNG TY - KHÔNG TỰ Ý GỠ NHÃN
             </div>
           </div>
         `;
@@ -2928,8 +3252,8 @@
           try {
             new QRCode(qrContainer, {
               text: d.id || '',
-              width: 70,
-              height: 70,
+              width: 64,
+              height: 64,
               colorDark: "#000000",
               colorLight: "#ffffff",
               correctLevel: QRCode.CorrectLevel.M
@@ -2940,6 +3264,14 @@
         }
       });
 
+      updateBulkSelectionCount();
+    }
+
+    function toggleBulkItemSelection(idx, event) {
+      if (event && event.target && event.target.closest('.bulk-select-control')) return;
+      const cb = document.getElementById(`bulk-check-${idx}`);
+      if (!cb) return;
+      cb.checked = !cb.checked;
       updateBulkSelectionCount();
     }
 
@@ -2954,7 +3286,22 @@
       const total = checkboxes.length;
       let selected = 0;
       checkboxes.forEach(cb => {
-        if (cb.checked) selected++;
+        const labelItem = cb.closest('.bulk-label-item');
+        const statusText = labelItem ? labelItem.querySelector('.bulk-status-text') : null;
+        if (cb.checked) {
+          selected++;
+          if (labelItem) labelItem.classList.remove('unselected-for-print');
+          if (statusText) {
+            statusText.innerText = 'In tem';
+            statusText.className = 'bulk-status-text text-[11px] font-semibold text-indigo-700';
+          }
+        } else {
+          if (labelItem) labelItem.classList.add('unselected-for-print');
+          if (statusText) {
+            statusText.innerText = 'Không in';
+            statusText.className = 'bulk-status-text text-[11px] font-semibold text-slate-500';
+          }
+        }
       });
 
       const badge = document.getElementById('bulkSelectedBadge');
@@ -2965,16 +3312,11 @@
     }
 
     function executeBulkPrint() {
+      updateBulkSelectionCount();
       const checkboxes = document.querySelectorAll('#bulkLabelsGrid input[type="checkbox"]');
       let selectedCount = 0;
-      checkboxes.forEach((cb, idx) => {
-        const labelItem = cb.closest('.bulk-label-item');
-        if (cb.checked) {
-          selectedCount++;
-          if (labelItem) labelItem.classList.remove('unselected-for-print');
-        } else {
-          if (labelItem) labelItem.classList.add('unselected-for-print');
-        }
+      checkboxes.forEach(cb => {
+        if (cb.checked) selectedCount++;
       });
 
       if (selectedCount === 0) {
@@ -2986,18 +3328,17 @@
       window.print();
     }
 
-    // Lắng nghe sự kiện in để tự động kích hoạt chế độ phù hợp
+    // Lắng nghe sự kiện in để tự động kích hoạt chế độ phù hợp (hỗ trợ cả Ctrl+P)
     window.addEventListener('beforeprint', () => {
       const bulkModal = document.getElementById('bulkPrintModal');
       if (bulkModal && !bulkModal.classList.contains('hidden')) {
         document.body.setAttribute('data-print-mode', 'bulk');
+        updateBulkSelectionCount();
       }
     });
 
     window.addEventListener('afterprint', () => {
-      // Gỡ bỏ class ẩn để preview vẫn giữ nguyên
-      const allLabels = document.querySelectorAll('.bulk-label-item');
-      allLabels.forEach(l => l.classList.remove('unselected-for-print'));
+      // Giữ nguyên trạng thái đã chọn / bỏ chọn trên giao diện xem trước sau khi in
     });
 
     /**
@@ -3184,10 +3525,19 @@
       }
     }
 
+    function resetSyncState() {
+      versionApiSupported = true;
+      appState.dataVersion = null;
+      appState.lastSignature = null;
+      appState.lists = null;
+      appState.lastSyncAt = 0;
+    }
+
     function saveApiUrl() {
       const inputUrl = document.getElementById('gasApiUrlInput').value.trim();
       appState.apiUrl = inputUrl;
       localStorage.setItem(STORAGE_KEY_API_URL, inputUrl);
+      resetSyncState();
       closeModal('settingsModal');
 
       if (inputUrl) {
@@ -3201,6 +3551,7 @@
       document.getElementById('gasApiUrlInput').value = '';
       appState.apiUrl = '';
       localStorage.removeItem(STORAGE_KEY_API_URL);
+      resetSyncState();
       closeModal('settingsModal');
       loadMockData();
     }
