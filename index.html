@@ -114,11 +114,14 @@
       border-color: #cbd5e1 !important;
       border-style: dotted !important;
     }
+    .bulk-qr-box {
+      overflow: hidden;
+    }
     .bulk-qr-box img,
     .bulk-qr-box canvas {
       width: 100% !important;
       height: 100% !important;
-      display: block !important;
+      object-fit: contain;
     }
     .bulk-grid-cols-3 .bulk-qr-box {
       width: 58px !important;
