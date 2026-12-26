@@ -851,6 +851,52 @@
           </span>
         </div>
 
+        <!-- Thanh chuyển đổi 2 chế độ: Tra cứu vs Check Kiểm Kê QR -->
+        <div class="px-4 pt-3 pb-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+          <button type="button" id="scanModeBtnLookup" onclick="setScannerMode('lookup')" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-magnifying-glass"></i> Tra cứu thiết bị
+          </button>
+          <button type="button" id="scanModeBtnAudit" onclick="setScannerMode('audit')" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-emerald-50 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-clipboard-check text-emerald-600"></i>
+            <span>Check Kiểm Kê QR</span>
+            <span id="scannerAuditCountBadge" class="bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none">0</span>
+          </button>
+        </div>
+
+        <!-- Bảng điều khiển Check Kiểm Kê (hiện khi ở chế độ audit) -->
+        <div id="scannerAuditPanel" class="hidden px-4 py-3 bg-emerald-50/80 border-b border-emerald-200 space-y-2.5 text-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label for="auditConditionSelect" class="font-semibold text-emerald-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-list-check text-emerald-600"></i> Tình trạng ghi nhận khi quét:
+            </label>
+            <select id="auditConditionSelect" class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500">
+              <option value="auto" selected>Tự động theo trạng thái máy</option>
+              <option value="planned">Còn sử dụng - Có kế hoạch</option>
+              <option value="unplanned">Còn sử dụng - Không có kế hoạch</option>
+              <option value="damaged">Hỏng</option>
+            </select>
+          </div>
+
+          <div id="scannerLastCheckBanner" class="hidden p-2.5 rounded-lg bg-emerald-600 text-white font-semibold flex items-center justify-between gap-2 shadow-sm">
+            <span id="scannerLastCheckText" class="truncate"></span>
+            <i class="fa-solid fa-circle-check text-emerald-200 flex-shrink-0"></i>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="switchTab('report')" class="px-3 py-1.5 bg-slate-900 hover:bg-black text-white rounded-lg font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-file-invoice"></i> Xem Báo Cáo
+              </button>
+              <button type="button" onclick="clearAllAuditChecks()" class="px-2.5 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-lg font-semibold transition flex items-center gap-1">
+                <i class="fa-solid fa-rotate-left"></i> Bắt đầu đợt mới
+              </button>
+            </div>
+            <span class="text-[11px] text-emerald-800 font-medium">Quét liên tục — không bị che camera</span>
+          </div>
+
+          <div id="scannerCheckedList" class="max-h-36 overflow-y-auto space-y-1 pt-1"></div>
+        </div>
+
         <!-- Camera Viewport Box -->
         <div class="p-4 sm:p-6 flex flex-col items-center">
           
@@ -893,7 +939,7 @@
               <label class="block text-xs font-semibold text-slate-500 mb-1">Hoặc nhập mã Asset Tag thủ công:</label>
               <div class="flex gap-2">
                 <input type="text" id="manualAssetTagInput" placeholder="VD: AST-0001" class="flex-1 uppercase text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <button onclick="handleManualAssetSearch()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-lg transition">
+                <button id="manualScanSubmitBtn" onclick="handleManualAssetSearch()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-lg transition whitespace-nowrap">
                   Tra cứu
                 </button>
               </div>
@@ -980,13 +1026,19 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openQrAuditScanner()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-qrcode"></i> Quét QR Kiểm Kê
+            </button>
+            <button type="button" onclick="clearAllAuditChecks()" class="px-3 py-2 border border-rose-200 hover:bg-rose-50 text-rose-600 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 active:scale-95" title="Xóa các lượt quét QR cũ để bắt đầu đợt kiểm kê mới">
+              <i class="fa-solid fa-trash-can"></i> Đặt lại đợt kiểm kê
+            </button>
             <button type="button" onclick="addManualReportRow()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-plus"></i> Thêm dòng
             </button>
             <button type="button" onclick="refreshReportFromSheet(false)" class="px-3 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 active:scale-95" title="Lấy lại số liệu mới nhất từ danh sách thiết bị">
               <i class="fa-solid fa-rotate"></i> Làm mới từ Sheet
             </button>
-            <button type="button" onclick="exportInventoryReportExcel()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 active:scale-95">
+            <button type="button" onclick="exportInventoryReportExcel()" class="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-file-excel"></i> Xuất Excel (.xls)
             </button>
             <button type="button" onclick="printInventoryReport()" class="px-3.5 py-2 bg-slate-900 hover:bg-black text-white rounded-lg text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5 active:scale-95">
@@ -998,6 +1050,12 @@
         <!-- Hàng 2: Bộ lọc & Chế độ hiển thị -->
         <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="flex flex-wrap items-center gap-2">
+            <select id="reportSourceMode" onchange="handleReportFilterChange()" class="bg-emerald-50 border border-emerald-300 rounded-lg px-2.5 py-1.5 text-emerald-900 font-semibold focus:ring-2 focus:ring-emerald-500">
+              <option value="checked_only" selected>Chỉ thiết bị đã quét QR check</option>
+              <option value="reconcile_all">Đối chiếu toàn bộ Sổ sách với QR đã quét</option>
+              <option value="all_book">Toàn bộ Sổ sách (không cần quét QR)</option>
+            </select>
+            <span id="reportAuditCountBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold whitespace-nowrap">Đã check QR: 0 máy</span>
             <select id="reportGroupMode" onchange="handleReportFilterChange()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 font-medium focus:ring-2 focus:ring-blue-500">
               <option value="grouped" selected>Gộp theo Mã vật tư (giống mẫu)</option>
               <option value="detail">Chi tiết từng thiết bị</option>
@@ -1249,9 +1307,14 @@
 
       <!-- Footer Buttons -->
       <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <button onclick="openPrintModal(currentDetailDeviceId)" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-2">
-          <i class="fa-solid fa-print"></i> In Tem QR
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="openPrintModal(currentDetailDeviceId)" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-2">
+            <i class="fa-solid fa-print"></i> In Tem QR
+          </button>
+          <button onclick="checkCurrentDetailDeviceForAudit()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5" title="Ghi nhận thiết bị này đã check vào báo cáo kiểm kê">
+            <i class="fa-solid fa-check"></i> Check Kiểm Kê
+          </button>
+        </div>
 
         <div class="flex items-center gap-2">
           <button onclick="openDeviceModal('edit', currentDetailDeviceId)" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5">
@@ -1820,6 +1883,30 @@
     const STORAGE_KEY_LOCAL_DATA = 'IT_ASSET_LOCAL_CACHE';
     const STORAGE_KEY_AUTH_USER = 'IT_ASSET_AUTH_USER';
     const STORAGE_KEY_REMEMBERED_USERNAME = 'IT_ASSET_REMEMBERED_USERNAME';
+    const STORAGE_KEY_AUDIT_CHECKS = 'IT_ASSET_AUDIT_CHECKS';
+
+    function loadLocalAuditChecks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_AUDIT_CHECKS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalAuditChecks() {
+      try {
+        localStorage.setItem(STORAGE_KEY_AUDIT_CHECKS, JSON.stringify(auditState.checks));
+      } catch (e) { /* bỏ qua nếu trình duyệt chặn storage */ }
+    }
+
+    let auditState = {
+      checks: loadLocalAuditChecks(),
+      scannerMode: 'lookup', // 'lookup' hoặc 'audit'
+      lastScanCode: '',
+      lastScanAt: 0
+    };
 
     // Cấu hình URL Web App Google Apps Script mặc định (Dành cho triển khai GitHub Pages)
     // Nếu bạn muốn tất cả điện thoại/máy tính mở link GitHub đều tự động kết nối Sheet mà không cần cài đặt:
@@ -1907,6 +1994,9 @@
 
       // Khởi tạo camera list
       initCameraList();
+
+      // Hiển thị số lượng thiết bị đã quét kiểm kê từ phiên trước
+      renderAuditScannerUI();
 
       // Kiểm tra trạng thái đăng nhập
       checkAuthState();
@@ -2200,10 +2290,11 @@
           const devices = resData.devices || [];
           const history = resData.history || [];
           const lists = resData.lists || null;
+          const auditChecks = Array.isArray(resData.auditChecks) ? resData.auditChecks : null;
           if (resData.dataVersion) appState.dataVersion = String(resData.dataVersion);
 
           // So sánh dấu vân tay dữ liệu: chỉ vẽ lại giao diện khi Google Sheet thực sự thay đổi
-          const signature = JSON.stringify([devices, history, lists]);
+          const signature = JSON.stringify([devices, history, lists, auditChecks]);
           const isFirstLoad = appState.lastSignature === null;
           const hasChanged = signature !== appState.lastSignature;
 
@@ -2215,7 +2306,12 @@
             appState.devices = devices;
             appState.history = history;
             appState.lists = lists;
+            if (auditChecks !== null) {
+              auditState.checks = auditChecks;
+              saveLocalAuditChecks();
+            }
             appState.lastSignature = signature;
+            renderAuditScannerUI();
             // Đồng bộ ngầm: giữ nguyên trang & bộ lọc người dùng đang xem
             renderAll(silent);
 
@@ -2496,6 +2592,9 @@
           if (data.new_factory_area) dev.factory_area = data.new_factory_area;
         }
         return { status: 'success', message: 'Đã ghi nhận nhật ký (Demo)' };
+      }
+      if (action === 'addAuditCheck' || action === 'deleteAuditCheck' || action === 'clearAuditChecks') {
+        return { status: 'success', message: 'Đã lưu check kiểm kê (cục bộ)' };
       }
       return { status: 'error', message: 'Hành động không xác định' };
     }
@@ -3152,14 +3251,30 @@
 
     // Khi quét thành công mã QR
     function onQrCodeSuccess(decodedText) {
+      const tag = String(decodedText || '').trim();
+      if (!tag) return;
+
+      // Chống quét lặp cùng 1 mã liên tục trong 2.5 giây
+      const now = Date.now();
+      if (auditState.lastScanCode.toLowerCase() === tag.toLowerCase() && (now - auditState.lastScanAt) < 2500) {
+        return;
+      }
+      auditState.lastScanCode = tag;
+      auditState.lastScanAt = now;
+
       playBeep();
       if (navigator.vibrate) navigator.vibrate([80, 50, 80]); // Rung nhẹ thiết bị
 
-      showToast(`Đã quét mã: ${decodedText}`, 'success');
+      // Nếu đang ở chế độ Check Kiểm Kê QR -> ghi nhận trực tiếp vào báo cáo kiểm kê
+      if (auditState.scannerMode === 'audit') {
+        recordQrAuditCheck(tag);
+        return;
+      }
 
-      // Tự động tìm kiếm thiết bị tương ứng
-      const tag = decodedText.trim();
-      const dev = appState.devices.find(d => d.id.toLowerCase() === tag.toLowerCase());
+      showToast(`Đã quét mã: ${tag}`, 'success');
+
+      // Chế độ Tra cứu: tự động tìm kiếm thiết bị tương ứng
+      const dev = appState.devices.find(d => String(d.id || '').toLowerCase() === tag.toLowerCase());
 
       if (dev) {
         openDeviceDetailModal(dev.id);
@@ -3173,12 +3288,236 @@
     }
 
     function handleManualAssetSearch() {
-      const code = (document.getElementById('manualAssetTagInput').value || '').trim();
+      const input = document.getElementById('manualAssetTagInput');
+      const code = (input?.value || '').trim();
       if (!code) {
         showToast('Vui lòng nhập mã Asset Tag!', 'warning');
         return;
       }
+      if (auditState.scannerMode === 'audit') {
+        playBeep();
+        recordQrAuditCheck(code);
+        if (input) input.value = '';
+        return;
+      }
       quickSearchCode(code);
+    }
+
+    function setScannerMode(mode) {
+      auditState.scannerMode = mode === 'audit' ? 'audit' : 'lookup';
+      const btnLookup = document.getElementById('scanModeBtnLookup');
+      const btnAudit = document.getElementById('scanModeBtnAudit');
+      const auditPanel = document.getElementById('scannerAuditPanel');
+      const manualBtn = document.getElementById('manualScanSubmitBtn');
+
+      if (auditState.scannerMode === 'audit') {
+        if (btnAudit) btnAudit.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        if (btnLookup) btnLookup.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition flex items-center justify-center gap-1.5';
+        if (auditPanel) auditPanel.classList.remove('hidden');
+        if (manualBtn) manualBtn.innerText = 'Check kiểm kê';
+        renderAuditScannerUI();
+      } else {
+        if (btnLookup) btnLookup.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        if (btnAudit) btnAudit.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-emerald-50 transition flex items-center justify-center gap-1.5';
+        if (auditPanel) auditPanel.classList.add('hidden');
+        if (manualBtn) manualBtn.innerText = 'Tra cứu';
+      }
+    }
+
+    function openQrAuditScanner() {
+      switchTab('scanner');
+      setScannerMode('audit');
+    }
+
+    function classifyDeviceStatusToAuditCondition(statusRaw) {
+      const s = String(statusRaw || '').trim().toLowerCase();
+      if (s === 'đang sử dụng') return 'planned';
+      if (s === 'đang sửa chữa' || s === 'hỏng/chờ thanh lý' || s.includes('hỏng') || s.includes('sửa')) return 'damaged';
+      return 'unplanned';
+    }
+
+    function getAuditConditionLabel(cond) {
+      if (cond === 'planned') return 'Có kế hoạch';
+      if (cond === 'damaged') return 'Hỏng';
+      return 'Không có kế hoạch';
+    }
+
+    function formatNowDateTime() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    /**
+     * Ghi nhận 1 lượt quét mã QR check kiểm kê và cập nhật ngay vào Báo cáo kiểm kê
+     */
+    function recordQrAuditCheck(rawCode, forcedCondition = null, skipPrompt = false) {
+      const tag = String(rawCode || '').trim();
+      if (!tag) return null;
+
+      const matchedDevices = (appState.devices || []).filter(
+        d => String(d.id || '').trim().toLowerCase() === tag.toLowerCase()
+      );
+      const bookQty = matchedDevices.length;
+      const alreadyChecked = auditState.checks.filter(
+        c => String(c.device_id || '').trim().toLowerCase() === tag.toLowerCase()
+      ).length;
+
+      if (bookQty > 0 && alreadyChecked >= bookQty && !skipPrompt) {
+        if (!confirm(`Mã "${tag}" đã quét đủ ${alreadyChecked}/${bookQty} máy theo sổ sách.\nBạn có muốn ghi nhận thêm 1 máy (tính là Thừa) không?`)) {
+          return null;
+        }
+      } else if (bookQty === 0 && !skipPrompt) {
+        if (!confirm(`Mã "${tag}" chưa có trong danh sách Sổ sách.\nBạn có muốn ghi nhận vào báo cáo kiểm kê (tính là Thừa ngoài sổ sách) không?`)) {
+          return null;
+        }
+      }
+
+      const dev = matchedDevices[alreadyChecked] || matchedDevices[0] || null;
+      const selectedCond = forcedCondition || (document.getElementById('auditConditionSelect')?.value || 'auto');
+      let condition = 'planned';
+      if (selectedCond && selectedCond !== 'auto') {
+        condition = selectedCond;
+      } else if (dev) {
+        condition = classifyDeviceStatusToAuditCondition(dev.status);
+      }
+
+      const entry = {
+        check_id: 'CHK-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        device_id: dev ? String(dev.id || '').trim() : tag,
+        name: dev ? String(dev.name || '').trim() : tag,
+        category: dev ? String(dev.category || '').trim() : 'Khác',
+        unit: guessUnit(dev ? dev.category : '', dev ? dev.name : tag),
+        condition: condition,
+        factory_area: dev ? String(dev.factory_area || '').trim() : '',
+        assigned_to: dev ? String(dev.assigned_to || '').trim() : '',
+        checked_by: (appState.currentUser && (appState.currentUser.full_name || appState.currentUser.username)) || 'IT Support',
+        checked_at: formatNowDateTime()
+      };
+
+      auditState.checks.unshift(entry);
+      saveLocalAuditChecks();
+      renderAuditScannerUI();
+
+      // Cập nhật ngay vào Báo cáo kiểm kê (nếu người dùng chưa sửa tay bảng báo cáo)
+      if (typeof reportState !== 'undefined' && !reportState.isDirty) {
+        refreshReportFromSheet(true);
+      }
+
+      // Hiển thị banner xác nhận ngay trên màn hình quét (không che camera)
+      const banner = document.getElementById('scannerLastCheckBanner');
+      const bannerText = document.getElementById('scannerLastCheckText');
+      const newCount = alreadyChecked + 1;
+      const summary = bookQty > 0
+        ? `✓ Đã check: ${entry.device_id} (${newCount}/${bookQty}) — ${getAuditConditionLabel(condition)}`
+        : `✓ Đã check (ngoài sổ sách): ${entry.device_id} — ${getAuditConditionLabel(condition)}`;
+      if (banner && bannerText) {
+        bannerText.innerText = summary;
+        banner.classList.remove('hidden');
+      }
+      showToast(summary, 'success');
+
+      // Đồng bộ nền lên tab KiemKe trên Google Sheet (không chặn thao tác quét tiếp)
+      if (appState.apiUrl) {
+        sendGasPost('addAuditCheck', entry).catch(err => {
+          console.warn('Không thể đồng bộ lượt check kiểm kê lên Sheet:', err);
+        });
+      }
+
+      return entry;
+    }
+
+    function deleteAuditCheckEntry(checkId) {
+      if (!checkId) return;
+      auditState.checks = auditState.checks.filter(c => c.check_id !== checkId);
+      saveLocalAuditChecks();
+      renderAuditScannerUI();
+
+      if (typeof reportState !== 'undefined' && !reportState.isDirty) {
+        refreshReportFromSheet(true);
+      }
+      if (appState.apiUrl) {
+        sendGasPost('deleteAuditCheck', { check_id: checkId }).catch(err => {
+          console.warn('Không thể xóa lượt check trên Sheet:', err);
+        });
+      }
+      showToast('Đã hoàn tác lượt check kiểm kê.', 'info');
+    }
+
+    function clearAllAuditChecks() {
+      if (auditState.checks.length === 0) {
+        showToast('Hiện chưa có lượt quét kiểm kê nào để đặt lại.', 'info');
+        return;
+      }
+      if (!confirm(`Bạn có chắc muốn xóa toàn bộ ${auditState.checks.length} lượt quét QR kiểm kê hiện tại để bắt đầu đợt mới?`)) {
+        return;
+      }
+
+      auditState.checks = [];
+      saveLocalAuditChecks();
+      if (typeof reportState !== 'undefined') reportState.isDirty = false;
+      renderAuditScannerUI();
+
+      const banner = document.getElementById('scannerLastCheckBanner');
+      if (banner) banner.classList.add('hidden');
+
+      if (typeof reportState !== 'undefined') {
+        refreshReportFromSheet(true);
+      }
+      if (appState.apiUrl) {
+        sendGasPost('clearAuditChecks', {}).catch(err => {
+          console.warn('Không thể xóa tab KiemKe trên Sheet:', err);
+        });
+      }
+      showToast('Đã đặt lại đợt kiểm kê mới!', 'success');
+    }
+
+    function checkCurrentDetailDeviceForAudit() {
+      if (!currentDetailDeviceId) return;
+      const entry = recordQrAuditCheck(currentDetailDeviceId);
+      if (entry) {
+        closeModal('deviceDetailModal');
+      }
+    }
+
+    function renderAuditScannerUI() {
+      const count = (auditState.checks || []).length;
+      const badgeScanner = document.getElementById('scannerAuditCountBadge');
+      const badgeReport = document.getElementById('reportAuditCountBadge');
+      if (badgeScanner) badgeScanner.innerText = count;
+      if (badgeReport) badgeReport.innerText = `Đã check QR: ${count} máy`;
+
+      const listEl = document.getElementById('scannerCheckedList');
+      if (!listEl) return;
+
+      if (count === 0) {
+        listEl.innerHTML = `<div class="text-[11px] text-emerald-800/70 italic py-1">Chưa có thiết bị nào được check trong đợt này. Hãy đưa mã QR vào khung camera.</div>`;
+        return;
+      }
+
+      const recent = auditState.checks.slice(0, 15);
+      listEl.innerHTML = recent.map(c => {
+        const condBadge = c.condition === 'damaged'
+          ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold text-[10px]">Hỏng</span>'
+          : (c.condition === 'unplanned'
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">Không KH</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">Có KH</span>');
+        const timeShort = String(c.checked_at || '').slice(11, 19) || '';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-1.5 text-[11px]">
+            <div class="min-w-0 flex-1">
+              <span class="font-mono font-bold text-slate-900">${escapeHtml(c.device_id)}</span>
+              <span class="text-slate-500 ml-1">${escapeHtml(timeShort)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              ${condBadge}
+              <button type="button" onclick="deleteAuditCheckEntry('${escapeHtml(c.check_id)}')" class="text-slate-400 hover:text-rose-600 p-0.5" title="Hoàn tác lượt check này">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function quickSearchCode(code) {
@@ -3890,14 +4229,22 @@
     }
 
     /**
-     * Chuyển danh sách thiết bị sang các dòng báo cáo kiểm kê chuẩn 11 cột
+     * Chuyển danh sách thiết bị & dữ liệu đã quét mã QR check kiểm kê sang các dòng báo cáo chuẩn 11 cột
+     * sourceMode:
+     *   - 'checked_only'  (mặc định): Chỉ hiển thị các thiết bị đã được nhân viên quét mã QR check kiểm kê
+     *   - 'reconcile_all'           : Hiển thị toàn bộ Sổ sách + các mã thừa đã quét; cột Thực tế = số đã quét QR
+     *   - 'all_book'                : Hiển thị toàn bộ Sổ sách (không cần quét QR)
      */
-    function buildReportRowsFromDevices(devices, mode = 'grouped', filterArea = '', filterCategory = '') {
-      const filtered = (devices || []).filter(d => {
-        const matchArea = !filterArea || String(d.factory_area || '').trim().toLowerCase() === filterArea.trim().toLowerCase();
-        const matchCat = !filterCategory || String(d.category || '').trim().toLowerCase() === filterCategory.trim().toLowerCase();
+    function buildReportRowsFromDevices(devices, mode = 'grouped', filterArea = '', filterCategory = '', sourceMode = 'checked_only', auditChecks = null) {
+      const checks = Array.isArray(auditChecks) ? auditChecks : (typeof auditState !== 'undefined' ? (auditState.checks || []) : []);
+      const matchFilter = (area, cat) => {
+        const matchArea = !filterArea || String(area || '').trim().toLowerCase() === filterArea.trim().toLowerCase();
+        const matchCat = !filterCategory || String(cat || '').trim().toLowerCase() === filterCategory.trim().toLowerCase();
         return matchArea && matchCat;
-      });
+      };
+
+      const filteredDevices = (devices || []).filter(d => matchFilter(d.factory_area, d.category));
+      const filteredChecks = checks.filter(c => matchFilter(c.factory_area, c.category));
 
       const classifyStatus = (statusRaw) => {
         const s = String(statusRaw || '').trim().toLowerCase();
@@ -3906,8 +4253,158 @@
         return 'unplanned'; // Dự phòng trong kho hoặc trạng thái khác
       };
 
+      const normalizeCond = (condRaw) => {
+        if (condRaw === 'planned' || condRaw === 'unplanned' || condRaw === 'damaged') return condRaw;
+        return 'planned';
+      };
+
+      // Chế độ đối chiếu theo lượt quét mã QR (checked_only hoặc reconcile_all)
+      if (sourceMode === 'checked_only' || sourceMode === 'reconcile_all') {
+        if (mode === 'detail') {
+          const rows = [];
+          const matchedCheckIds = new Set();
+          const remainingChecksByCode = {};
+
+          filteredChecks.forEach(c => {
+            const key = String(c.device_id || '').trim().toLowerCase();
+            if (!remainingChecksByCode[key]) remainingChecksByCode[key] = [];
+            remainingChecksByCode[key].push(c);
+          });
+
+          filteredDevices.forEach(d => {
+            const key = String(d.id || '').trim().toLowerCase();
+            const queue = remainingChecksByCode[key] || [];
+            const chk = queue.shift();
+            if (chk) {
+              matchedCheckIds.add(chk.check_id);
+              const cond = normalizeCond(chk.condition);
+              const planned = cond === 'planned' ? 1 : 0;
+              const unplanned = cond === 'unplanned' ? 1 : 0;
+              const damaged = cond === 'damaged' ? 1 : 0;
+              const poParts = [d.factory_area, d.assigned_to].filter(Boolean);
+              rows.push({
+                code: String(d.id || '').trim(),
+                name: String(d.name || '').trim(),
+                unit: chk.unit || guessUnit(d.category, d.name),
+                bookQty: 1,
+                actualQty: 1,
+                planned,
+                unplanned,
+                damaged,
+                surplus: 0,
+                shortage: 0,
+                poNote: poParts.join(' - ')
+              });
+            } else if (sourceMode === 'reconcile_all') {
+              const poParts = [d.factory_area, d.assigned_to].filter(Boolean);
+              rows.push({
+                code: String(d.id || '').trim(),
+                name: String(d.name || '').trim(),
+                unit: guessUnit(d.category, d.name),
+                bookQty: 1,
+                actualQty: 0,
+                planned: 0,
+                unplanned: 0,
+                damaged: 0,
+                surplus: 0,
+                shortage: 1,
+                poNote: poParts.join(' - ')
+              });
+            }
+          });
+
+          // Các lượt quét thừa hoặc ngoài sổ sách
+          filteredChecks.forEach(c => {
+            if (matchedCheckIds.has(c.check_id)) return;
+            const cond = normalizeCond(c.condition);
+            const poParts = [c.factory_area, c.assigned_to].filter(Boolean);
+            rows.push({
+              code: String(c.device_id || '').trim(),
+              name: String(c.name || c.device_id || '').trim(),
+              unit: c.unit || guessUnit(c.category, c.name),
+              bookQty: 0,
+              actualQty: 1,
+              planned: cond === 'planned' ? 1 : 0,
+              unplanned: cond === 'unplanned' ? 1 : 0,
+              damaged: cond === 'damaged' ? 1 : 0,
+              surplus: 1,
+              shortage: 0,
+              poNote: poParts.join(' - ')
+            });
+          });
+
+          return rows.sort((a, b) => a.code.localeCompare(b.code, 'vi'));
+        }
+
+        // Gộp theo Mã vật tư
+        const groups = {};
+        filteredDevices.forEach(d => {
+          const code = String(d.id || '').trim();
+          const key = code.toLowerCase() || ('__empty__' + (d.name || ''));
+          if (!groups[key]) {
+            groups[key] = {
+              code,
+              name: String(d.name || '').trim(),
+              unit: guessUnit(d.category, d.name),
+              bookQty: 0,
+              planned: 0,
+              unplanned: 0,
+              damaged: 0,
+              checkedCount: 0,
+              poNote: ''
+            };
+          }
+          groups[key].bookQty += 1;
+        });
+
+        filteredChecks.forEach(c => {
+          const code = String(c.device_id || '').trim();
+          const key = code.toLowerCase() || ('__empty__' + (c.name || ''));
+          if (!groups[key]) {
+            groups[key] = {
+              code,
+              name: String(c.name || code).trim(),
+              unit: c.unit || guessUnit(c.category, c.name),
+              bookQty: 0,
+              planned: 0,
+              unplanned: 0,
+              damaged: 0,
+              checkedCount: 0,
+              poNote: ''
+            };
+          }
+          const g = groups[key];
+          const cond = normalizeCond(c.condition);
+          g[cond] += 1;
+          g.checkedCount += 1;
+        });
+
+        return Object.values(groups)
+          .filter(g => sourceMode === 'reconcile_all' || g.checkedCount > 0)
+          .map(g => {
+            const actualQty = g.planned + g.unplanned + g.damaged;
+            const surplus = actualQty > g.bookQty ? actualQty - g.bookQty : 0;
+            const shortage = g.bookQty > actualQty ? g.bookQty - actualQty : 0;
+            return {
+              code: g.code,
+              name: g.name,
+              unit: g.unit,
+              bookQty: g.bookQty,
+              actualQty,
+              planned: g.planned,
+              unplanned: g.unplanned,
+              damaged: g.damaged,
+              surplus,
+              shortage,
+              poNote: g.poNote
+            };
+          })
+          .sort((a, b) => a.code.localeCompare(b.code, 'vi'));
+      }
+
+      // Chế độ 'all_book': giữ nguyên tổng hợp toàn bộ sổ sách (không cần quét QR)
       if (mode === 'detail') {
-        return filtered
+        return filteredDevices
           .map(d => {
             const bucket = classifyStatus(d.status);
             const planned = bucket === 'planned' ? 1 : 0;
@@ -3931,9 +4428,9 @@
           .sort((a, b) => a.code.localeCompare(b.code, 'vi'));
       }
 
-      // Mặc định: gộp theo Mã vật tư (id), không phân biệt hoa/thường
+      // Gộp theo Mã vật tư (id), không phân biệt hoa/thường
       const groups = {};
-      filtered.forEach(d => {
+      filteredDevices.forEach(d => {
         const code = String(d.id || '').trim();
         const key = code.toLowerCase() || ('__empty__' + (d.name || ''));
         if (!groups[key]) {
@@ -4115,14 +4612,16 @@
           return;
         }
       }
+      const sourceMode = document.getElementById('reportSourceMode')?.value || 'checked_only';
       const mode = document.getElementById('reportGroupMode')?.value || 'grouped';
       const area = document.getElementById('reportFilterArea')?.value || '';
       const cat = document.getElementById('reportFilterCategory')?.value || '';
-      reportState.rows = buildReportRowsFromDevices(appState.devices, mode, area, cat);
+      reportState.rows = buildReportRowsFromDevices(appState.devices, mode, area, cat, sourceMode, auditState.checks);
       reportState.isDirty = false;
       updateReportHeaderPreview();
+      renderAuditScannerUI();
       renderInventoryReportTable();
-      if (!force) showToast('Đã cập nhật số liệu báo cáo kiểm kê từ danh sách thiết bị!', 'success');
+      if (!force) showToast('Đã cập nhật số liệu báo cáo kiểm kê!', 'success');
     }
 
     function computeReportTotals(rows) {
@@ -4143,10 +4642,23 @@
       if (!tbody) return;
 
       if (!reportState.rows || reportState.rows.length === 0) {
+        const sourceMode = document.getElementById('reportSourceMode')?.value || 'checked_only';
+        const emptyContent = sourceMode === 'checked_only'
+          ? `
+            <div style="font-family: 'Inter', sans-serif; padding: 14px 10px;">
+              <p style="color: #475569; margin-bottom: 10px; font-size: 13px;">
+                Chưa có thiết bị nào được quét mã QR kiểm kê. Hãy chuyển sang tab <strong>Quét mã QR</strong> (chế độ <strong>Check Kiểm Kê QR</strong>) để quét xác nhận thiết bị.
+              </p>
+              <button type="button" onclick="openQrAuditScanner()" class="no-print" style="background: #059669; color: #ffffff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                <i class="fa-solid fa-qrcode" style="margin-right: 6px;"></i>Quét QR Kiểm Kê Ngay
+              </button>
+            </div>
+          `
+          : `Chưa có thiết bị phù hợp. Hãy đồng bộ Google Sheets hoặc bấm "+ Thêm dòng" để nhập thủ công.`;
         tbody.innerHTML = `
           <tr>
             <td colspan="11" style="text-align:center; padding: 24px 8px; color: #64748b; font-style: italic;">
-              Chưa có thiết bị phù hợp. Hãy đồng bộ Google Sheets hoặc bấm "+ Thêm dòng" để nhập thủ công.
+              ${emptyContent}
             </td>
             <td class="no-print"></td>
           </tr>
