@@ -1308,7 +1308,7 @@
       <!-- Footer Buttons -->
       <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <button onclick="openPrintModal(currentDetailDeviceId)" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-2">
+          <button onclick="openPrintModal(currentDetailDeviceKey || currentDetailDeviceId)" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-2">
             <i class="fa-solid fa-print"></i> In Tem QR
           </button>
           <button onclick="checkCurrentDetailDeviceForAudit()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5" title="Ghi nhận thiết bị này đã check vào báo cáo kiểm kê">
@@ -1317,7 +1317,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <button onclick="openDeviceModal('edit', currentDetailDeviceId)" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5">
+          <button onclick="openDeviceModal('edit', currentDetailDeviceKey || currentDetailDeviceId)" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5">
             <i class="fa-solid fa-pen-to-square"></i> Chỉnh Sửa
           </button>
           <button onclick="closeModal('deviceDetailModal')" class="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-semibold rounded-lg transition">
@@ -1326,6 +1326,28 @@
         </div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- 1.1. MODAL CHỌN ĐÚNG THIẾT BỊ KHI QUÉT TEM QR CŨ CÓ NHIỀU MÁY TRÙNG MÃ -->
+  <div id="duplicateDevicePickerModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-6">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-amber-400"></i> Chọn Đúng Thiết Bị
+          </h3>
+          <p id="duplicatePickerSubtitle" class="text-xs text-slate-300 mt-0.5">Có nhiều thiết bị dùng chung mã này</p>
+        </div>
+        <button onclick="closeModal('duplicateDevicePickerModal')" class="text-slate-400 hover:text-white text-xl">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="duplicatePickerList" class="p-4 space-y-2 max-h-[65vh] overflow-y-auto"></div>
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-between items-center text-xs">
+        <span class="text-slate-500">Mẹo: In lại tem QR mới sẽ tự động gắn S/N để nhận diện thẳng 1 máy.</span>
+        <button onclick="closeModal('duplicateDevicePickerModal')" class="px-3.5 py-1.5 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-lg font-semibold">Đóng</button>
+      </div>
     </div>
   </div>
 
@@ -1344,6 +1366,10 @@
 
       <form id="deviceForm" onsubmit="handleDeviceFormSubmit(event)" class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
         <input type="hidden" id="formMode" value="add">
+        <input type="hidden" id="formDeviceUid" value="">
+        <input type="hidden" id="formDeviceRow" value="">
+        <input type="hidden" id="formOrigSerial" value="">
+        <input type="hidden" id="formOrigAssigned" value="">
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- ID Asset Tag -->
@@ -1466,6 +1492,10 @@
 
       <form id="historyForm" onsubmit="handleHistoryFormSubmit(event)" class="p-6 space-y-4">
         <input type="hidden" id="histDeviceId">
+        <input type="hidden" id="histDeviceUid" value="">
+        <input type="hidden" id="histDeviceRow" value="">
+        <input type="hidden" id="histOrigSerial" value="">
+        <input type="hidden" id="histOrigAssigned" value="">
 
         <!-- Target device badge -->
         <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-center justify-between">
@@ -1978,8 +2008,156 @@
     const AUTO_SYNC_INTERVAL_SEC = 15;
 
     let currentDetailDeviceId = null;
+    let currentDetailDeviceKey = null;
     let html5QrScannerInstance = null;
     let isCameraRunning = false;
+
+    /**
+     * Gán khóa định danh duy nhất (_uid) cho từng dòng thiết bị để phân biệt
+     * chính xác các máy dùng chung Mã vật tư (VD: nhiều máy VK.DES-DELL-OPT3020)
+     */
+    function assignDeviceUids(devices) {
+      if (!Array.isArray(devices)) return [];
+      devices.forEach((d, idx) => {
+        if (!d) return;
+        const rowNum = parseInt(d._row, 10);
+        if (!isNaN(rowNum) && rowNum >= 2) {
+          d._uid = 'row-' + rowNum;
+        } else {
+          const cleanId = String(d.id || '').trim();
+          const cleanSn = String(d.serial_number || '').trim();
+          d._uid = `idx-${idx}-${cleanId}-${cleanSn}`;
+        }
+      });
+      return devices;
+    }
+
+    /**
+     * Tìm thiết bị theo khóa duy nhất _uid trước; nếu không khớp (VD: bấm từ lịch sử chỉ có device_id)
+     * mới fallback tìm theo id
+     */
+    function findDeviceByKey(keyOrId) {
+      if (!keyOrId) return null;
+      const key = String(keyOrId);
+      const byUid = (appState.devices || []).find(d => d._uid === key);
+      if (byUid) return byUid;
+      const keyLower = key.trim().toLowerCase();
+      return (appState.devices || []).find(d => String(d.id || '').trim().toLowerCase() === keyLower) || null;
+    }
+
+    /**
+     * Chuẩn hóa ngày tháng từ Google Sheet về định dạng YYYY-MM-DD cho <input type="date">
+     */
+    function formatDateForInput(raw) {
+      const s = String(raw === undefined || raw === null ? '' : raw).trim();
+      if (!s) return '';
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      }
+      const vnMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (vnMatch) {
+        return `${vnMatch[3]}-${vnMatch[2].padStart(2, '0')}-${vnMatch[1].padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    /**
+     * Sinh nội dung mã QR phân biệt chính xác từng máy vật lý (kèm S/N hoặc số dòng nếu trùng mã)
+     */
+    function getQrPayloadForDevice(dev) {
+      if (!dev) return '';
+      const id = String(dev.id || '').trim();
+      const serial = String(dev.serial_number || '').trim();
+      if (serial) {
+        return `${id}|${serial}`;
+      }
+      const idLower = id.toLowerCase();
+      const dupCount = (appState.devices || []).filter(d => String(d.id || '').trim().toLowerCase() === idLower).length;
+      if (dupCount > 1 && dev._row) {
+        return `${id}#R${dev._row}`;
+      }
+      return id;
+    }
+
+    /**
+     * Phân tích nội dung mã QR: hỗ trợ cả tem mới (ID|SERIAL hoặc ID#R<row>) lẫn tem cũ (chỉ ID)
+     */
+    function parseQrCodePayload(rawText) {
+      const s = String(rawText || '').trim();
+      if (!s) return { id: '', serial: '', row: null };
+      const pipeIdx = s.indexOf('|');
+      if (pipeIdx !== -1) {
+        return {
+          id: s.slice(0, pipeIdx).trim(),
+          serial: s.slice(pipeIdx + 1).trim(),
+          row: null
+        };
+      }
+      const rowMatch = s.match(/^(.*)#R(\d+)$/i);
+      if (rowMatch) {
+        return {
+          id: rowMatch[1].trim(),
+          serial: '',
+          row: parseInt(rowMatch[2], 10)
+        };
+      }
+      return { id: s, serial: '', row: null };
+    }
+
+    /**
+     * Tìm danh sách thiết bị khớp với mã QR đã quét (1 máy với tem mới, nhiều máy với tem cũ trùng mã)
+     */
+    function findMatchingDevicesFromQr(rawText) {
+      const parsed = parseQrCodePayload(rawText);
+      const idLower = parsed.id.toLowerCase();
+      if (!idLower) return [];
+      const list = appState.devices || [];
+
+      if (parsed.serial) {
+        const snLower = parsed.serial.toLowerCase();
+        const exact = list.filter(d =>
+          String(d.id || '').trim().toLowerCase() === idLower &&
+          String(d.serial_number || '').trim().toLowerCase() === snLower
+        );
+        if (exact.length > 0) return exact;
+      }
+
+      if (parsed.row !== null && !isNaN(parsed.row)) {
+        const byRow = list.filter(d =>
+          String(d.id || '').trim().toLowerCase() === idLower &&
+          parseInt(d._row, 10) === parsed.row
+        );
+        if (byRow.length > 0) return byRow;
+      }
+
+      return list.filter(d => String(d.id || '').trim().toLowerCase() === idLower);
+    }
+
+    function openDuplicateDevicePicker(matches, rawCode) {
+      const subtitle = document.getElementById('duplicatePickerSubtitle');
+      const listEl = document.getElementById('duplicatePickerList');
+      if (subtitle) {
+        subtitle.innerText = `Có ${matches.length} thiết bị dùng chung mã "${parseQrCodePayload(rawCode).id}" — hãy chọn đúng máy:`;
+      }
+      if (listEl) {
+        listEl.innerHTML = matches.map(dev => `
+          <button type="button" onclick="closeModal('duplicateDevicePickerModal'); openDeviceDetailModal('${escapeHtml(dev._uid || dev.id)}');" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-bold text-sm text-blue-700">${escapeHtml(dev.id || '')}</span>
+              ${getStatusBadgeHtml(dev.status)}
+            </div>
+            <div class="text-xs font-semibold text-slate-800">${escapeHtml(dev.name || '')}</div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
+              <span><strong>S/N:</strong> <span class="font-mono">${escapeHtml(dev.serial_number || 'N/A')}</span></span>
+              <span><i class="fa-solid fa-user text-slate-400 mr-1"></i><strong>${escapeHtml(dev.assigned_to || 'Chưa gán')}</strong></span>
+              <span><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(dev.factory_area || 'Chưa gán')}</span>
+            </div>
+          </button>
+        `).join('');
+      }
+      openModal('duplicateDevicePickerModal');
+    }
 
     /**
      * =========================================================================
@@ -2236,7 +2414,7 @@
     }
 
     function loadMockData() {
-      appState.devices = [...MOCK_DEVICES];
+      appState.devices = assignDeviceUids([...MOCK_DEVICES]);
       appState.history = [...MOCK_HISTORY];
       appState.isLive = false;
       updateConnectionBadge(false, 'Chế độ Demo');
@@ -2303,7 +2481,7 @@
           updateConnectionBadge(true);
 
           if (hasChanged || !silent) {
-            appState.devices = devices;
+            appState.devices = assignDeviceUids(devices);
             appState.history = history;
             appState.lists = lists;
             if (auditChecks !== null) {
@@ -2554,6 +2732,7 @@
     function handleLocalMockAction(action, data) {
       if (action === 'addDevice') {
         appState.devices.unshift(data);
+        assignDeviceUids(appState.devices);
         appState.history.unshift({
           log_id: 'LOG-' + Date.now().toString().slice(-6),
           device_id: data.id,
@@ -2565,9 +2744,18 @@
         return { status: 'success', message: 'Đã thêm thiết bị mới (Demo)' };
       }
       if (action === 'updateDevice') {
-        const idx = appState.devices.findIndex(d => d.id === data.id);
+        let idx = data._uid ? appState.devices.findIndex(d => d._uid === data._uid) : -1;
+        if (idx === -1 && data._row) idx = appState.devices.findIndex(d => String(d._row) === String(data._row));
+        if (idx === -1 && data._orig_serial) {
+          idx = appState.devices.findIndex(d =>
+            String(d.id || '').toLowerCase() === String(data.id || '').toLowerCase() &&
+            String(d.serial_number || '').trim().toLowerCase() === String(data._orig_serial || '').trim().toLowerCase()
+          );
+        }
+        if (idx === -1) idx = appState.devices.findIndex(d => d.id === data.id);
         if (idx !== -1) {
           appState.devices[idx] = { ...appState.devices[idx], ...data };
+          assignDeviceUids(appState.devices);
           appState.history.unshift({
             log_id: 'LOG-' + Date.now().toString().slice(-6),
             device_id: data.id,
@@ -2580,12 +2768,17 @@
         }
       }
       if (action === 'deleteDevice') {
-        appState.devices = appState.devices.filter(d => d.id !== data.id);
+        const target = data._uid ? findDeviceByKey(data._uid) : findDeviceByKey(data.id);
+        if (target && target._uid) {
+          appState.devices = appState.devices.filter(d => d._uid !== target._uid);
+        } else {
+          appState.devices = appState.devices.filter(d => d.id !== data.id);
+        }
         return { status: 'success', message: 'Đã xóa thiết bị (Demo)' };
       }
       if (action === 'addHistoryLog') {
         appState.history.unshift(data);
-        const dev = appState.devices.find(d => d.id === data.device_id);
+        const dev = data._uid ? findDeviceByKey(data._uid) : findDeviceByKey(data.device_id);
         if (dev) {
           if (data.new_status) dev.status = data.new_status;
           if (data.new_assigned_to) dev.assigned_to = data.new_assigned_to;
@@ -2648,9 +2841,10 @@
 
       // Nếu đang mở chi tiết thiết bị thì cập nhật luôn nội dung mới
       const detailModal = document.getElementById('deviceDetailModal');
-      if (preservePage && currentDetailDeviceId && detailModal && !detailModal.classList.contains('hidden')
-          && appState.devices.some(d => d.id === currentDetailDeviceId)) {
-        openDeviceDetailModal(currentDetailDeviceId);
+      const detailKey = currentDetailDeviceKey || currentDetailDeviceId;
+      if (preservePage && detailKey && detailModal && !detailModal.classList.contains('hidden')
+          && findDeviceByKey(detailKey)) {
+        openDeviceDetailModal(detailKey);
       }
     }
 
@@ -2993,12 +3187,13 @@
         tbody.innerHTML = pageItems.map((item, idx) => {
           const rowNum = startIdx + idx + 1;
           const statusBadge = getStatusBadgeHtml(item.status);
+          const itemKey = escapeHtml(item._uid || item.id || '');
 
           return `
             <tr class="hover:bg-slate-50/80 transition group">
               <td class="py-3 px-4 text-center text-slate-400 font-mono text-xs">${rowNum}</td>
               <td class="py-3 px-4 font-mono font-bold text-blue-600 whitespace-nowrap">
-                <button onclick="openDeviceDetailModal('${item.id}')" class="hover:underline flex items-center gap-1.5">
+                <button onclick="openDeviceDetailModal('${itemKey}')" class="hover:underline flex items-center gap-1.5">
                   <i class="fa-solid fa-tag text-[11px] text-slate-400"></i> ${escapeHtml(item.id)}
                 </button>
               </td>
@@ -3017,19 +3212,19 @@
               <td class="py-3 px-4">${statusBadge}</td>
               <td class="py-3 px-4 text-center whitespace-nowrap">
                 <div class="flex items-center justify-center space-x-1">
-                  <button onclick="openDeviceDetailModal('${item.id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded" title="Xem chi tiết & lịch sử">
+                  <button onclick="openDeviceDetailModal('${itemKey}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded" title="Xem chi tiết & lịch sử">
                     <i class="fa-solid fa-eye"></i>
                   </button>
-                  <button onclick="openAddHistoryModal('${item.id}')" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded" title="Ghi nhật ký bảo trì / Điều chuyển">
+                  <button onclick="openAddHistoryModal('${itemKey}')" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded" title="Ghi nhật ký bảo trì / Điều chuyển">
                     <i class="fa-solid fa-wrench"></i>
                   </button>
-                  <button onclick="openPrintModal('${item.id}')" class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded" title="In tem nhãn QR">
+                  <button onclick="openPrintModal('${itemKey}')" class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded" title="In tem nhãn QR">
                     <i class="fa-solid fa-print"></i>
                   </button>
-                  <button onclick="openDeviceModal('edit', '${item.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded" title="Chỉnh sửa thông tin">
+                  <button onclick="openDeviceModal('edit', '${itemKey}')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded" title="Chỉnh sửa thông tin">
                     <i class="fa-solid fa-pen"></i>
                   </button>
-                  <button onclick="confirmDeleteDevice('${item.id}')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded" title="Xóa thiết bị">
+                  <button onclick="confirmDeleteDevice('${itemKey}')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded" title="Xóa thiết bị">
                     <i class="fa-solid fa-trash-can"></i>
                   </button>
                 </div>
@@ -3044,6 +3239,7 @@
         mobileContainer.innerHTML = pageItems.map((item, idx) => {
           const rowNum = startIdx + idx + 1;
           const statusBadge = getStatusBadgeHtml(item.status);
+          const itemKey = escapeHtml(item._uid || item.id || '');
 
           return `
             <div class="p-4 bg-white hover:bg-slate-50 transition space-y-2.5">
@@ -3051,7 +3247,7 @@
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5">
                   <span class="text-[10px] font-mono font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">#${rowNum}</span>
-                  <button onclick="openDeviceDetailModal('${item.id}')" class="font-mono font-bold text-blue-600 text-sm hover:underline flex items-center gap-1">
+                  <button onclick="openDeviceDetailModal('${itemKey}')" class="font-mono font-bold text-blue-600 text-sm hover:underline flex items-center gap-1">
                     <i class="fa-solid fa-tag text-[10px] text-slate-400"></i> ${escapeHtml(item.id)}
                   </button>
                 </div>
@@ -3081,19 +3277,19 @@
 
               <!-- Dòng 4: Các nút bấm thao tác cảm ứng lớn -->
               <div class="pt-1 flex items-center justify-between gap-1.5">
-                <button onclick="openDeviceDetailModal('${item.id}')" class="flex-1 py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition active:scale-95">
+                <button onclick="openDeviceDetailModal('${itemKey}')" class="flex-1 py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition active:scale-95">
                   <i class="fa-solid fa-eye text-blue-600"></i> Chi tiết
                 </button>
-                <button onclick="openAddHistoryModal('${item.id}')" class="flex-1 py-2 px-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/60 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition active:scale-95">
+                <button onclick="openAddHistoryModal('${itemKey}')" class="flex-1 py-2 px-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/60 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition active:scale-95">
                   <i class="fa-solid fa-wrench text-amber-600"></i> Bảo trì
                 </button>
-                <button onclick="openPrintModal('${item.id}')" class="p-2 w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs flex items-center justify-center transition active:scale-95" title="In tem nhãn QR">
+                <button onclick="openPrintModal('${itemKey}')" class="p-2 w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs flex items-center justify-center transition active:scale-95" title="In tem nhãn QR">
                   <i class="fa-solid fa-print text-slate-600"></i>
                 </button>
-                <button onclick="openDeviceModal('edit', '${item.id}')" class="p-2 w-9 h-9 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/60 rounded-lg text-xs flex items-center justify-center transition active:scale-95" title="Sửa thông tin">
+                <button onclick="openDeviceModal('edit', '${itemKey}')" class="p-2 w-9 h-9 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/60 rounded-lg text-xs flex items-center justify-center transition active:scale-95" title="Sửa thông tin">
                   <i class="fa-solid fa-pen text-indigo-600"></i>
                 </button>
-                <button onclick="confirmDeleteDevice('${item.id}')" class="p-2 w-9 h-9 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/60 rounded-lg text-xs flex items-center justify-center transition active:scale-95" title="Xóa thiết bị">
+                <button onclick="confirmDeleteDevice('${itemKey}')" class="p-2 w-9 h-9 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/60 rounded-lg text-xs flex items-center justify-center transition active:scale-95" title="Xóa thiết bị">
                   <i class="fa-solid fa-trash-can text-rose-600"></i>
                 </button>
               </div>
@@ -3273,16 +3469,20 @@
 
       showToast(`Đã quét mã: ${tag}`, 'success');
 
-      // Chế độ Tra cứu: tự động tìm kiếm thiết bị tương ứng
-      const dev = appState.devices.find(d => String(d.id || '').toLowerCase() === tag.toLowerCase());
+      // Chế độ Tra cứu: tìm chính xác từng máy (hỗ trợ cả tem mới ID|SERIAL và tem cũ chỉ ID)
+      const matches = findMatchingDevicesFromQr(tag);
 
-      if (dev) {
-        openDeviceDetailModal(dev.id);
+      if (matches.length === 1) {
+        openDeviceDetailModal(matches[0]._uid || matches[0].id);
+      } else if (matches.length > 1) {
+        openDuplicateDevicePicker(matches, tag);
       } else {
+        const parsed = parseQrCodePayload(tag);
         // Thông báo mã không tồn tại và đề xuất thêm mới
-        if (confirm(`Không tìm thấy thiết bị mã "${tag}" trên hệ thống. Bạn có muốn thêm mới thiết bị với mã này không?`)) {
+        if (confirm(`Không tìm thấy thiết bị mã "${parsed.id}" trên hệ thống. Bạn có muốn thêm mới thiết bị với mã này không?`)) {
           openDeviceModal('add');
-          document.getElementById('formDeviceId').value = tag;
+          document.getElementById('formDeviceId').value = parsed.id;
+          if (parsed.serial) document.getElementById('formSerialNumber').value = parsed.serial;
         }
       }
     }
@@ -3351,19 +3551,40 @@
     /**
      * Ghi nhận 1 lượt quét mã QR check kiểm kê và cập nhật ngay vào Báo cáo kiểm kê
      */
-    function recordQrAuditCheck(rawCode, forcedCondition = null, skipPrompt = false) {
-      const tag = String(rawCode || '').trim();
+    function recordQrAuditCheck(rawCode, forcedCondition = null, skipPrompt = false, explicitDevice = null) {
+      const parsed = parseQrCodePayload(rawCode);
+      const tag = String(explicitDevice ? explicitDevice.id : parsed.id || '').trim();
       if (!tag) return null;
 
       const matchedDevices = (appState.devices || []).filter(
         d => String(d.id || '').trim().toLowerCase() === tag.toLowerCase()
       );
+      const exactMatches = explicitDevice ? [explicitDevice] : findMatchingDevicesFromQr(rawCode);
       const bookQty = matchedDevices.length;
       const alreadyChecked = auditState.checks.filter(
         c => String(c.device_id || '').trim().toLowerCase() === tag.toLowerCase()
       ).length;
 
-      if (bookQty > 0 && alreadyChecked >= bookQty && !skipPrompt) {
+      // Xác định chính xác máy vật lý (nếu quét tem mới có S/N hoặc chọn từ modal chi tiết)
+      const isSpecificDevice = Boolean(explicitDevice || parsed.serial || parsed.row !== null);
+      const dev = (isSpecificDevice && exactMatches.length > 0)
+        ? exactMatches[0]
+        : (matchedDevices[alreadyChecked] || matchedDevices[0] || null);
+      const devSerial = dev ? String(dev.serial_number || '').trim() : parsed.serial;
+
+      // Kiểm tra nếu đúng chiếc máy có cùng S/N này đã được quét check rồi
+      const alreadyCheckedSameSerial = devSerial
+        ? auditState.checks.some(c =>
+            String(c.device_id || '').trim().toLowerCase() === tag.toLowerCase() &&
+            String(c.serial_number || '').trim().toLowerCase() === devSerial.toLowerCase()
+          )
+        : false;
+
+      if (alreadyCheckedSameSerial && !skipPrompt) {
+        if (!confirm(`Thiết bị "${tag}" (S/N: ${devSerial}${dev && dev.assigned_to ? ' - ' + dev.assigned_to : ''}) đã được quét check trước đó.\nBạn có muốn ghi nhận thêm 1 lượt nữa không?`)) {
+          return null;
+        }
+      } else if (bookQty > 0 && alreadyChecked >= bookQty && !skipPrompt) {
         if (!confirm(`Mã "${tag}" đã quét đủ ${alreadyChecked}/${bookQty} máy theo sổ sách.\nBạn có muốn ghi nhận thêm 1 máy (tính là Thừa) không?`)) {
           return null;
         }
@@ -3373,7 +3594,6 @@
         }
       }
 
-      const dev = matchedDevices[alreadyChecked] || matchedDevices[0] || null;
       const selectedCond = forcedCondition || (document.getElementById('auditConditionSelect')?.value || 'auto');
       let condition = 'planned';
       if (selectedCond && selectedCond !== 'auto') {
@@ -3385,6 +3605,7 @@
       const entry = {
         check_id: 'CHK-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         device_id: dev ? String(dev.id || '').trim() : tag,
+        serial_number: devSerial || '',
         name: dev ? String(dev.name || '').trim() : tag,
         category: dev ? String(dev.category || '').trim() : 'Khác',
         unit: guessUnit(dev ? dev.category : '', dev ? dev.name : tag),
@@ -3473,8 +3694,9 @@
     }
 
     function checkCurrentDetailDeviceForAudit() {
-      if (!currentDetailDeviceId) return;
-      const entry = recordQrAuditCheck(currentDetailDeviceId);
+      const dev = findDeviceByKey(currentDetailDeviceKey || currentDetailDeviceId);
+      if (!dev) return;
+      const entry = recordQrAuditCheck(getQrPayloadForDevice(dev), null, false, dev);
       if (entry) {
         closeModal('deviceDetailModal');
       }
@@ -3521,11 +3743,13 @@
     }
 
     function quickSearchCode(code) {
-      const dev = appState.devices.find(d => d.id.toLowerCase() === code.toLowerCase());
-      if (dev) {
-        openDeviceDetailModal(dev.id);
+      const matches = findMatchingDevicesFromQr(code);
+      if (matches.length === 1) {
+        openDeviceDetailModal(matches[0]._uid || matches[0].id);
+      } else if (matches.length > 1) {
+        openDuplicateDevicePicker(matches, code);
       } else {
-        showToast(`Không tìm thấy thiết bị có mã "${code}"`, 'warning');
+        showToast(`Không tìm thấy thiết bị có mã "${parseQrCodePayload(code).id || code}"`, 'warning');
       }
     }
 
@@ -3567,11 +3791,12 @@
      * 7. MODAL: CHI TIẾT THIẾT BỊ & LỊCH SỬ BẢO DƯỠNG
      * =========================================================================
      */
-    function openDeviceDetailModal(deviceId) {
-      const dev = appState.devices.find(d => d.id === deviceId);
+    function openDeviceDetailModal(deviceKey) {
+      const dev = findDeviceByKey(deviceKey);
       if (!dev) return;
 
-      currentDetailDeviceId = deviceId;
+      currentDetailDeviceId = dev.id;
+      currentDetailDeviceKey = dev._uid || dev.id;
 
       document.getElementById('detailDeviceName').innerText = dev.name;
       document.getElementById('detailDeviceTag').innerText = dev.id;
@@ -3601,7 +3826,7 @@
       }
 
       // Render timeline history for this device
-      const logs = appState.history.filter(h => h.device_id === deviceId);
+      const logs = appState.history.filter(h => String(h.device_id || '').trim().toLowerCase() === String(dev.id || '').trim().toLowerCase());
       const timeline = document.getElementById('detailHistoryTimeline');
 
       if (logs.length === 0) {
@@ -3625,7 +3850,7 @@
 
     function openAddHistoryModalForCurrentDevice() {
       closeModal('deviceDetailModal');
-      openAddHistoryModal(currentDetailDeviceId);
+      openAddHistoryModal(currentDetailDeviceKey || currentDetailDeviceId);
     }
 
     /**
@@ -3633,14 +3858,20 @@
      * 8. MODAL: THÊM / CHỈNH SỬA THIẾT BỊ
      * =========================================================================
      */
-    function openDeviceModal(mode = 'add', deviceId = null) {
+    function openDeviceModal(mode = 'add', deviceKey = null) {
       document.getElementById('formMode').value = mode;
       const title = document.getElementById('deviceFormModalTitle');
       const idInput = document.getElementById('formDeviceId');
 
+      const setHiddenVal = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v; };
+
       if (mode === 'add') {
         title.innerHTML = `<i class="fa-solid fa-plus-circle text-blue-400"></i> Thêm Mới Thiết Bị CNTT`;
         document.getElementById('deviceForm').reset();
+        setHiddenVal('formDeviceUid', '');
+        setHiddenVal('formDeviceRow', '');
+        setHiddenVal('formOrigSerial', '');
+        setHiddenVal('formOrigAssigned', '');
         
         // Tự gợi ý mã AST tiếp theo
         idInput.value = generateNextDeviceIdLocal();
@@ -3648,8 +3879,13 @@
         document.getElementById('formPurchaseDate').value = new Date().toISOString().split('T')[0];
       } else {
         title.innerHTML = `<i class="fa-solid fa-pen-to-square text-blue-400"></i> Chỉnh Sửa Thông Tin Thiết Bị`;
-        const dev = appState.devices.find(d => d.id === deviceId);
+        const dev = findDeviceByKey(deviceKey);
         if (!dev) return;
+
+        setHiddenVal('formDeviceUid', dev._uid || '');
+        setHiddenVal('formDeviceRow', dev._row || '');
+        setHiddenVal('formOrigSerial', dev.serial_number || '');
+        setHiddenVal('formOrigAssigned', dev.assigned_to || '');
 
         idInput.value = dev.id;
         idInput.readOnly = true; // Không sửa ID khóa chính
@@ -3661,7 +3897,7 @@
         document.getElementById('formFactoryArea').value = dev.factory_area || '';
         document.getElementById('formAssignedTo').value = dev.assigned_to || '';
         setSelectValueCI(document.getElementById('formStatus'), dev.status || 'Đang sử dụng');
-        document.getElementById('formPurchaseDate').value = dev.purchase_date || '';
+        document.getElementById('formPurchaseDate').value = formatDateForInput(dev.purchase_date);
         document.getElementById('formNotes').value = dev.notes || '';
       }
 
@@ -3689,6 +3925,10 @@
       const mode = document.getElementById('formMode').value;
       const deviceData = {
         id: document.getElementById('formDeviceId').value.trim().toUpperCase(),
+        _uid: document.getElementById('formDeviceUid')?.value || '',
+        _row: document.getElementById('formDeviceRow')?.value || '',
+        _orig_serial: document.getElementById('formOrigSerial')?.value || '',
+        _orig_assigned: document.getElementById('formOrigAssigned')?.value || '',
         name: document.getElementById('formDeviceName').value.trim(),
         category: document.getElementById('formCategory').value,
         serial_number: document.getElementById('formSerialNumber').value.trim(),
@@ -3721,12 +3961,19 @@
       }
     }
 
-    async function confirmDeleteDevice(deviceId) {
-      if (!confirm(`Bạn có chắc chắn muốn xóa thiết bị mã "${deviceId}" khỏi hệ thống?`)) return;
+    async function confirmDeleteDevice(deviceKey) {
+      const dev = findDeviceByKey(deviceKey);
+      const label = dev
+        ? `${dev.id}${dev.serial_number ? ' (S/N: ' + dev.serial_number + ')' : ''}${dev.assigned_to ? ' - ' + dev.assigned_to : ''}`
+        : deviceKey;
+      if (!confirm(`Bạn có chắc chắn muốn xóa thiết bị "${label}" khỏi hệ thống?`)) return;
 
-      const res = await sendGasPost('deleteDevice', { id: deviceId });
+      const payload = dev
+        ? { id: dev.id, _uid: dev._uid || '', _row: dev._row || '', _orig_serial: dev.serial_number || '', _orig_assigned: dev.assigned_to || '' }
+        : { id: deviceKey };
+      const res = await sendGasPost('deleteDevice', payload);
       if (res && res.status === 'success') {
-        showToast(`Đã xóa thiết bị ${deviceId}`, 'success');
+        showToast(`Đã xóa thiết bị ${label}`, 'success');
         if (appState.apiUrl) fetchData();
         else renderAll();
       } else {
@@ -3739,13 +3986,22 @@
      * 9. MODAL: GHI NHẬT KÝ BẢO TRÌ & ĐIỀU CHUYỂN
      * =========================================================================
      */
-    function openAddHistoryModal(deviceId) {
-      const dev = appState.devices.find(d => d.id === deviceId);
+    function openAddHistoryModal(deviceKey) {
+      const dev = findDeviceByKey(deviceKey);
       if (!dev) return;
 
       document.getElementById('historyForm').reset();
       document.getElementById('histDeviceId').value = dev.id;
-      document.getElementById('histDeviceSummary').innerText = `${dev.id} - ${dev.name}`;
+      const setHiddenVal = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v; };
+      setHiddenVal('histDeviceUid', dev._uid || '');
+      setHiddenVal('histDeviceRow', dev._row || '');
+      setHiddenVal('histOrigSerial', dev.serial_number || '');
+      setHiddenVal('histOrigAssigned', dev.assigned_to || '');
+
+      const summaryParts = [`${dev.id} - ${dev.name}`];
+      if (dev.serial_number) summaryParts.push(`S/N: ${dev.serial_number}`);
+      if (dev.assigned_to) summaryParts.push(`(${dev.assigned_to})`);
+      document.getElementById('histDeviceSummary').innerText = summaryParts.join(' ');
       document.getElementById('histCurrentStatus').innerText = dev.status;
 
       // Mặc định đề xuất giữ nguyên
@@ -3782,6 +4038,10 @@
 
       const logData = {
         device_id: document.getElementById('histDeviceId').value,
+        _uid: document.getElementById('histDeviceUid')?.value || '',
+        _row: document.getElementById('histDeviceRow')?.value || '',
+        _orig_serial: document.getElementById('histOrigSerial')?.value || '',
+        _orig_assigned: document.getElementById('histOrigAssigned')?.value || '',
         action_type: document.getElementById('histActionType').value,
         new_status: document.getElementById('histNewStatus').value || undefined,
         new_assigned_to: document.getElementById('histNewAssignedTo').value || undefined,
@@ -3810,8 +4070,8 @@
      * 10. MODAL: IN TEM NHÃN ASSET TAG QR CODE (QRCODEJS)
      * =========================================================================
      */
-    function openPrintModal(deviceId) {
-      const dev = appState.devices.find(d => d.id === deviceId);
+    function openPrintModal(deviceKey) {
+      const dev = findDeviceByKey(deviceKey);
       if (!dev) return;
 
       document.body.setAttribute('data-print-mode', 'single');
@@ -3833,7 +4093,7 @@
       const container = document.getElementById('qrcodeContainer');
       container.innerHTML = '';
       new QRCode(container, {
-        text: dev.id, // Nội dung quét: chính là mã Asset Tag
+        text: getQrPayloadForDevice(dev), // Nội dung quét: Mã|S/N để phân biệt chính xác từng máy trùng mã
         width: 144,
         height: 144,
         colorDark: "#000000",
@@ -3980,7 +4240,7 @@
         if (qrContainer) {
           try {
             new QRCode(qrContainer, {
-              text: d.id || '',
+              text: getQrPayloadForDevice(d),
               width: 144,
               height: 144,
               colorDark: "#000000",
